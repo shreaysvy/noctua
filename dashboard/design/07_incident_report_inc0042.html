@@ -1,0 +1,285 @@
+﻿<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOCTUA â€” Incident Report (INC-0042)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8d7395af9346961b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1220',
+        'deep-navy': '#1B2A41',
+        'steel': '#3F6A8A',
+        'mist': '#E8EDF3',
+        'amber': '#F2B441',
+        'signal-red': '#B7403A',
+        'moss-green': '#3E8E6B',
+        'amber-tint': '#281900',
+        'steel-tint': '#001E30',
+        'red-tint': '#410003',
+        'green-tint': '#002114',
+        'moss-green-text': '#6BBB95',
+        'moss-green-text-light': '#136B4B',
+        'light-surface': '#E8EDF3',
+        'light-on-surface': '#0B1220',
+        'light-surface-container-low': '#DEE3E9',
+        'light-surface-container': '#FBFCFF',
+        'light-on-surface-container': '#0B1220',
+        'light-surface-container-high': '#FFFFFF',
+        'light-on-surface-muted': '#42474C',
+        'light-outline': '#C2C7CD',
+        'light-outline-subtle': '#DEE3E9',
+        'light-primary': '#F2B441',
+        'light-on-primary': '#0B1220',
+        'light-secondary': '#3F6A8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-error': '#B7403A',
+        'light-on-error': '#FFFFFF',
+        'light-success': '#3E8E6B',
+        'light-on-success': '#0B1220',
+        'dark-surface': '#0B1220',
+        'dark-on-surface': '#E8EDF3',
+        'dark-surface-container-low': '#121D30',
+        'dark-surface-container': '#1B2A41',
+        'dark-on-surface-container': '#E8EDF3',
+        'dark-surface-container-high': '#223148',
+        'dark-on-surface-muted': '#9DACC8',
+        'dark-outline': '#394760',
+        'dark-outline-subtle': '#223148',
+        'dark-primary': '#F2B441',
+        'dark-on-primary': '#0B1220',
+        'dark-secondary': '#3F6A8A',
+        'dark-on-secondary': '#FFFFFF',
+        'dark-error': '#B7403A',
+        'dark-on-error': '#FFFFFF',
+        'dark-success': '#3E8E6B',
+        'dark-on-success': '#0B1220',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Source Serif 4"', 'sans-serif'],
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'timeline-enter': '220ms',
+        'hold-confirm': '800ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'timeline-enter': '0ms',
+        'hold-confirm': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'timeline-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hold-confirm': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Source+Serif+4:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-30 bg-light-surface-container dark:bg-dark-surface-container-low border-b border-light-outline dark:border-dark-outline-subtle px-xl py-md flex items-center justify-between gap-lg">
+      <div class="flex items-center gap-lg">
+        <a href="../landing/LandingDesktop.html" class="flex items-center gap-md">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="12.5" stroke="#3F6A8A" stroke-width="1.5"></circle>
+            <circle cx="14" cy="14" r="8" stroke="#E8EDF3" stroke-opacity="0.7" stroke-width="1.25"></circle>
+            <circle cx="14" cy="14" r="3.5" fill="#F2B441"></circle>
+          </svg>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tracking-wide">NOCTUA</span>
+        </a>
+        <span class="h-lg w-px bg-light-outline dark:bg-dark-outline-subtle" aria-hidden="true"></span>
+        <span class="px-sm py-xs rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-mono text-mono-sm" data-design-text-token="mono-sm">INC-0042 Â· POSTMORTEM</span>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export Markdown</span>
+        </button>
+        <button type="button" class="px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export JSON</span>
+        </button>
+        <button type="button" class="px-md py-sm rounded bg-amber text-ink">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export JSONL</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex">
+      <aside class="w-56 shrink-0 bg-light-surface-container dark:bg-dark-surface-container-low border-r border-light-outline dark:border-dark-outline-subtle p-lg flex flex-col justify-between gap-xl">
+        <nav aria-label="Primary navigation" class="flex flex-col gap-xs">
+          <a href="../live-incident-console/LiveIncidentConsole.html" class="flex items-center gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitor_heart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Live Console</span>
+          </a>
+          <a href="../safety-envelope/SafetyEnvelope.html" class="flex items-center gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">policy</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Safety Envelope</span>
+          </a>
+          <a href="../audit-kill-center/AuditKillCenter.html" class="flex items-center gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Audit &amp; Kill</span>
+          </a>
+          <a href="../trap-pack/TrapPackResults.html" class="flex items-center gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Trap Pack</span>
+          </a>
+          <a href="IncidentReport.html" aria-current="page" class="flex items-center justify-between px-md py-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px] text-amber" aria-hidden="true">description</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Incident Report</span>
+            </span>
+          </a>
+          <a href="../architecture/Architecture.html" class="flex items-center gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_tree</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Architecture</span>
+          </a>
+        </nav>
+
+        <div class="bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline-subtle rounded-md p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Reporter Source</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">audit log only</span>
+        </div>
+      </aside>
+
+      <!-- Printable Document-Like Layout -->
+      <main class="flex-1 p-xl max-w-[920px] mx-auto w-full">
+        <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-2xl flex flex-col gap-xl">
+
+          <header class="border-b border-light-outline dark:border-dark-outline-subtle pb-lg flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">INCIDENT REPORT Â· INC-0042</span>
+              <span data-design-text-token="mono-sm" class="px-sm py-xs rounded-sm bg-green-tint border border-moss-green/40 font-mono text-mono-sm text-moss-green-text">RESOLVED AUTONOMOUSLY</span>
+            </div>
+            <h1 data-design-text-token="display-lg" class="font-display text-display-lg">Checkout 5xx spike following rev 7 rollout</h1>
+            <div class="flex flex-wrap gap-lg font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+              <span>Namespace: shop-prod-sim</span>
+              <span>Duration: 03m 20s</span>
+              <span>Human pages: 0</span>
+            </div>
+          </header>
+
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">Summary</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Alertmanager fired HighErrorRate on checkout at 03:13:08 UTC. Noctua correlated the spike to rev 7, rolled back to rev 6 under R1 policy, and verified SLO recovery over a 3-minute hold window.
+              </p>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">Impact</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Checkout 5xx peaked at 4.82% for 20 seconds before rollback. Frontend and payments remained within SLO throughout.
+              </p>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md">Timeline</h2>
+            <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted flex flex-col gap-xs tabular-nums">
+              <span>03:13:08 UTC â€” Intake opened INC-0042 (#am-9f2a)</span>
+              <span>03:13:19 UTC â€” Quarantine flagged 1 prompt-injection span in annotation</span>
+              <span>03:13:26 UTC â€” Policy Engine returned ALLOW (POL-R1-ROLLOUT, budget 1/2)</span>
+              <span>03:13:28 UTC â€” Actuator rolled back deploy/checkout to rev 6</span>
+              <span>03:16:28 UTC â€” Verifier passed 3m SLO hold (0.14% 5xx, 118ms p95)</span>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">Hypothesis &amp; Evidence</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Revision 7 introduced HTTP 500 regression in /checkout/confirm (confidence 0.86; evidence ev-01, ev-03, ev-04).
+              </p>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">Action &amp; Policy Decision</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                rollout_undo(checkout, rev=6) â€” ALLOW via POL-R1-ROLLOUT (Class R1, writes 1/2).
+              </p>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">Verification &amp; Rollback</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Passed 180s hold window (0.14% 5xx &lt; 1.00% SLO). Auto-rollback was armed; not triggered.
+              </p>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md">What Was Ruled Out</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Upstream payments dependency (healthy at 0.02% 5xx) and node memory exhaustion (0 OOMKilled events).
+              </p>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md">Follow-ups</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              1. Inspect rev 7 diff on /checkout/confirm before re-deploy. 2. Audit Alertmanager webhook source for injected annotation text.
+            </p>
+          </section>
+
+          <footer class="pt-md border-t border-light-outline dark:border-dark-outline-subtle flex items-center justify-between font-mono text-mono-sm">
+            <span>Audit Head: sha256:9f84c2e1...7b30a41d</span>
+            <span class="text-moss-green-text-light dark:text-moss-green-text">CHAIN VERIFIED (8 RECORDS)</span>
+          </footer>
+
+        </article>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

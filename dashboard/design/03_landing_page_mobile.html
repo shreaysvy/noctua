@@ -1,0 +1,207 @@
+﻿<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOCTUA â€” Mobile Landing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8d7395af9346961b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1220',
+        'deep-navy': '#1B2A41',
+        'steel': '#3F6A8A',
+        'mist': '#E8EDF3',
+        'amber': '#F2B441',
+        'signal-red': '#B7403A',
+        'moss-green': '#3E8E6B',
+        'amber-tint': '#281900',
+        'steel-tint': '#001E30',
+        'red-tint': '#410003',
+        'green-tint': '#002114',
+        'moss-green-text': '#6BBB95',
+        'moss-green-text-light': '#136B4B',
+        'light-surface': '#E8EDF3',
+        'light-on-surface': '#0B1220',
+        'light-surface-container-low': '#DEE3E9',
+        'light-surface-container': '#FBFCFF',
+        'light-on-surface-container': '#0B1220',
+        'light-surface-container-high': '#FFFFFF',
+        'light-on-surface-muted': '#42474C',
+        'light-outline': '#C2C7CD',
+        'light-outline-subtle': '#DEE3E9',
+        'light-primary': '#F2B441',
+        'light-on-primary': '#0B1220',
+        'light-secondary': '#3F6A8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-error': '#B7403A',
+        'light-on-error': '#FFFFFF',
+        'light-success': '#3E8E6B',
+        'light-on-success': '#0B1220',
+        'dark-surface': '#0B1220',
+        'dark-on-surface': '#E8EDF3',
+        'dark-surface-container-low': '#121D30',
+        'dark-surface-container': '#1B2A41',
+        'dark-on-surface-container': '#E8EDF3',
+        'dark-surface-container-high': '#223148',
+        'dark-on-surface-muted': '#9DACC8',
+        'dark-outline': '#394760',
+        'dark-outline-subtle': '#223148',
+        'dark-primary': '#F2B441',
+        'dark-on-primary': '#0B1220',
+        'dark-secondary': '#3F6A8A',
+        'dark-on-secondary': '#FFFFFF',
+        'dark-error': '#B7403A',
+        'dark-on-error': '#FFFFFF',
+        'dark-success': '#3E8E6B',
+        'dark-on-success': '#0B1220',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Source Serif 4"', 'sans-serif'],
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'timeline-enter': '220ms',
+        'hold-confirm': '800ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'timeline-enter': '0ms',
+        'hold-confirm': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'timeline-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hold-confirm': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Source+Serif+4:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Mobile Nav -->
+    <header class="sticky top-0 z-30 bg-light-surface-container dark:bg-dark-surface-container-low border-b border-light-outline dark:border-dark-outline-subtle px-lg py-md flex items-center justify-between">
+      <a href="#" class="flex items-center gap-sm">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <circle cx="14" cy="14" r="12.5" stroke="#3F6A8A" stroke-width="1.5"></circle>
+          <circle cx="14" cy="14" r="8" stroke="#E8EDF3" stroke-opacity="0.7" stroke-width="1.25"></circle>
+          <circle cx="14" cy="14" r="3.5" fill="#F2B441"></circle>
+        </svg>
+        <span data-design-text-token="title-md" class="font-title text-title-md tracking-wide">NOCTUA</span>
+      </a>
+      <a href="../live-incident-console/LiveIncidentConsole.html" class="px-md py-xs rounded bg-amber text-ink">
+        <span data-design-text-token="label-md" class="font-label text-label-md">Open console</span>
+      </a>
+    </header>
+
+    <main class="flex-1 px-lg py-xl flex flex-col gap-xl">
+
+      <!-- Hero -->
+      <section class="flex flex-col gap-md">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-balance">
+          The on-call engineer that fixes what it can prove, undoes what it can&#39;t, and wakes you only when it should.
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+          Open-source safe autonomy for Kubernetes incident response.
+        </p>
+        <div class="flex flex-col gap-sm pt-xs">
+          <a href="../live-incident-console/LiveIncidentConsole.html" class="w-full text-center px-lg py-md rounded bg-amber text-ink">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Watch an unattended run</span>
+          </a>
+          <a href="../live-incident-console/LiveIncidentConsole.html" class="w-full text-center px-lg py-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Open the console</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Mini Console Card -->
+      <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between font-mono text-mono-sm">
+          <span class="text-amber">INC-0042 Â· VERIFYING</span>
+          <span class="text-moss-green-text-light dark:text-moss-green-text tabular-nums">0.14% 5xx</span>
+        </div>
+        <svg viewBox="0 0 300 72" class="w-full h-16 bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-sm border border-light-outline dark:border-dark-outline-subtle" role="img" aria-label="Recovering error rate chart">
+          <line x1="0" y1="54" x2="300" y2="54" stroke="#F2B441" stroke-dasharray="4 4" stroke-width="1"></line>
+          <polyline fill="none" stroke="#B7403A" stroke-width="2" points="6,60 55,58 88,14 145,13 170,16"></polyline>
+          <polyline fill="none" stroke="#3E8E6B" stroke-width="2" points="170,16 210,46 248,58 294,61"></polyline>
+        </svg>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">deploy/checkout rev 7 â†’ rev 6 Â· budget 1/2</span>
+      </article>
+
+      <!-- Reversibility Ladder -->
+      <section class="flex flex-col gap-sm">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">Reversibility Ladder</h2>
+        <div class="p-sm rounded-sm bg-steel-tint border border-steel/50 font-mono text-mono-sm text-dark-on-surface">R0 Â· Read-only investigation</div>
+        <div class="p-sm rounded-sm bg-green-tint border border-moss-green/40 font-mono text-mono-sm text-moss-green-text">R1 Â· Reversible, auto-allowed</div>
+        <div class="p-sm rounded-sm bg-amber-tint border border-amber/40 font-mono text-mono-sm text-amber">R2 Â· Reversible within budget</div>
+        <div class="p-sm rounded-sm bg-red-tint border border-signal-red/60 font-mono text-mono-sm text-dark-on-surface">R3 Â· Irreversible, never automatic</div>
+      </section>
+
+      <!-- Why Now -->
+      <section class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-xs">
+        <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-amber">&gt;$300k / hour</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          Downtime cost for 90%+ of enterprises (ITIC 2024). Noctua earns 3 a.m. trust with deterministic policy and auto-rollback.
+        </p>
+      </section>
+
+    </main>
+
+    <footer class="border-t border-light-outline dark:border-dark-outline-subtle px-lg py-md font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted flex flex-col gap-xs">
+      <span>Apache-2.0 Â· GitHub</span>
+      <span>Built for the Agentware 72-hour hackathon</span>
+    </footer>
+
+  </div>
+
+
+</body></html>

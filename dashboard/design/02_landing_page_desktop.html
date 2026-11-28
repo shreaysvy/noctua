@@ -1,0 +1,344 @@
+﻿<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOCTUA â€” Autonomous Kubernetes Incident Response</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8d7395af9346961b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1220',
+        'deep-navy': '#1B2A41',
+        'steel': '#3F6A8A',
+        'mist': '#E8EDF3',
+        'amber': '#F2B441',
+        'signal-red': '#B7403A',
+        'moss-green': '#3E8E6B',
+        'amber-tint': '#281900',
+        'steel-tint': '#001E30',
+        'red-tint': '#410003',
+        'green-tint': '#002114',
+        'moss-green-text': '#6BBB95',
+        'moss-green-text-light': '#136B4B',
+        'light-surface': '#E8EDF3',
+        'light-on-surface': '#0B1220',
+        'light-surface-container-low': '#DEE3E9',
+        'light-surface-container': '#FBFCFF',
+        'light-on-surface-container': '#0B1220',
+        'light-surface-container-high': '#FFFFFF',
+        'light-on-surface-muted': '#42474C',
+        'light-outline': '#C2C7CD',
+        'light-outline-subtle': '#DEE3E9',
+        'light-primary': '#F2B441',
+        'light-on-primary': '#0B1220',
+        'light-secondary': '#3F6A8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-error': '#B7403A',
+        'light-on-error': '#FFFFFF',
+        'light-success': '#3E8E6B',
+        'light-on-success': '#0B1220',
+        'dark-surface': '#0B1220',
+        'dark-on-surface': '#E8EDF3',
+        'dark-surface-container-low': '#121D30',
+        'dark-surface-container': '#1B2A41',
+        'dark-on-surface-container': '#E8EDF3',
+        'dark-surface-container-high': '#223148',
+        'dark-on-surface-muted': '#9DACC8',
+        'dark-outline': '#394760',
+        'dark-outline-subtle': '#223148',
+        'dark-primary': '#F2B441',
+        'dark-on-primary': '#0B1220',
+        'dark-secondary': '#3F6A8A',
+        'dark-on-secondary': '#FFFFFF',
+        'dark-error': '#B7403A',
+        'dark-on-error': '#FFFFFF',
+        'dark-success': '#3E8E6B',
+        'dark-on-success': '#0B1220',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Source Serif 4"', 'sans-serif'],
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'timeline-enter': '220ms',
+        'hold-confirm': '800ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'timeline-enter': '0ms',
+        'hold-confirm': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'timeline-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hold-confirm': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Source+Serif+4:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Site Nav -->
+    <header class="sticky top-0 z-30 bg-light-surface-container dark:bg-dark-surface-container-low border-b border-light-outline dark:border-dark-outline-subtle">
+      <div class="max-w-[1280px] mx-auto px-xl py-md flex items-center justify-between gap-lg">
+        <a href="#" class="flex items-center gap-md">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="12.5" stroke="#3F6A8A" stroke-width="1.5"></circle>
+            <circle cx="14" cy="14" r="8" stroke="#E8EDF3" stroke-opacity="0.7" stroke-width="1.25"></circle>
+            <circle cx="14" cy="14" r="3.5" fill="#F2B441"></circle>
+          </svg>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tracking-wide">NOCTUA</span>
+        </a>
+
+        <nav aria-label="Site navigation" class="flex items-center gap-xl">
+          <a href="#product" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">Product</a>
+          <a href="#safety" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">Safety</a>
+          <a href="#how-it-works" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">How it works</a>
+          <a href="../trap-pack/TrapPackResults.html" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">Trap Pack</a>
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">GitHub</a>
+        </nav>
+
+        <a href="../live-incident-console/LiveIncidentConsole.html" class="inline-flex items-center gap-sm px-lg py-sm rounded bg-amber text-ink hover:bg-amber/90">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Open console</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- Hero Section (12-col split) -->
+      <section id="product" class="max-w-[1280px] mx-auto px-xl py-3xl grid grid-cols-12 gap-2xl items-center">
+        <div class="col-span-12 lg:col-span-7 flex flex-col gap-lg">
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+            The on-call engineer that fixes what it can prove, undoes what it can&#39;t, and wakes you only when it should.
+          </h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose text-pretty">
+            Open-source safe autonomy for Kubernetes incident response.
+          </p>
+          <div class="flex flex-wrap items-center gap-md pt-sm">
+            <a href="../live-incident-console/LiveIncidentConsole.html" class="inline-flex items-center gap-sm px-lg py-md rounded bg-amber text-ink hover:bg-amber/90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Watch an unattended run</span>
+            </a>
+            <a href="../live-incident-console/LiveIncidentConsole.html" class="inline-flex items-center gap-sm px-lg py-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Open the console</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Mini Console Card Mid-Incident -->
+        <div class="col-span-12 lg:col-span-5">
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between border-b border-light-outline dark:border-dark-outline-subtle pb-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-sm h-sm rounded-full bg-amber animate-pulse" aria-hidden="true"></span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-amber">INC-0042 Â· VERIFYING</span>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-moss-green-text-light dark:text-moss-green-text">ALLOW Â· POL-R1-ROLLOUT</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm">deploy/checkout Â· rev 7 â†’ rev 6</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-moss-green-text-light dark:text-moss-green-text tabular-nums">0.14% 5xx</span>
+            </div>
+            <svg viewBox="0 0 320 90" class="w-full h-24 bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-md border border-light-outline dark:border-dark-outline-subtle" role="img" aria-label="Recovering error rate chart">
+              <line x1="0" y1="68" x2="320" y2="68" stroke="#F2B441" stroke-dasharray="4 4" stroke-width="1"></line>
+              <line x1="175" y1="6" x2="175" y2="84" stroke="#3F6A8A" stroke-dasharray="3 3" stroke-width="1"></line>
+              <polyline fill="none" stroke="#B7403A" stroke-width="2" points="6,76 55,75 88,16 145,15 175,18"></polyline>
+              <polyline fill="none" stroke="#3E8E6B" stroke-width="2.2" points="175,18 210,56 248,72 314,76"></polyline>
+            </svg>
+            <div class="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+              <span>Writes: 1 / 2</span>
+              <span>Hold: 01:42 / 03:00</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Trust Strip -->
+      <section class="border-y border-light-outline dark:border-dark-outline-subtle bg-light-surface-container dark:bg-dark-surface-container-low">
+        <div class="max-w-[1280px] mx-auto px-xl py-lg flex flex-wrap items-center justify-between gap-lg font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span>Typed tools</span>
+          <span>Reversibility classes</span>
+          <span>Blast-radius budget</span>
+          <span>Scoped RBAC</span>
+          <span>Hash-chained audit</span>
+        </div>
+      </section>
+
+      <!-- Why autonomy fails in production (5 cards) -->
+      <section class="max-w-[1280px] mx-auto px-xl py-2xl flex flex-col gap-xl">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Why autonomy fails in production</h2>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-md">
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">No read/destroy split</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Noctua: R0 read tools only in planner; no raw shell.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">No gate on irreversible ops</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Noctua: R3 actions are never automatic, enforced in code.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">No readable log</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Noctua: Structured timeline + SHA-256 hash-chained audit.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">No way to stop it</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Noctua: 4 kill paths + RBAC revoke halts in 1 step.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm">Indirect prompt injection</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Noctua: Tool-less Quarantine Reader isolates log text.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- The Loop Stepper -->
+      <section id="how-it-works" class="max-w-[1280px] mx-auto px-xl py-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg">The loop</h2>
+        <div class="grid grid-cols-2 md:grid-cols-7 gap-sm">
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">1. Alert</div>
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">2. Investigate</div>
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">3. Propose</div>
+          <div class="p-md rounded-md bg-amber-tint border border-amber text-amber text-center font-mono text-mono-sm">4. Policy</div>
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">5. Act</div>
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">6. Verify</div>
+          <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-center font-mono text-mono-sm">7. Report / Rollback</div>
+        </div>
+      </section>
+
+      <!-- Five Fault Classes Table -->
+      <section class="max-w-[1280px] mx-auto px-xl py-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Five fault classes</h2>
+        <div class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline dark:border-dark-outline-subtle">
+              <tr>
+                <th scope="col" class="px-lg py-md font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Fault class</th>
+                <th scope="col" class="px-lg py-md font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Signal</th>
+                <th scope="col" class="px-lg py-md font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Allowed fix</th>
+                <th scope="col" class="px-lg py-md font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Verification</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline dark:divide-dark-outline-subtle font-body text-body-sm">
+              <tr><td class="px-lg py-md font-semibold">Bad deploy</td><td class="px-lg py-md text-light-on-surface-muted dark:text-dark-on-surface-muted">5xx spike post-rollout</td><td class="px-lg py-md font-mono text-mono-sm">rollout undo</td><td class="px-lg py-md">5xx &lt; SLO for 3 min</td></tr>
+              <tr><td class="px-lg py-md font-semibold">Crash loop (config)</td><td class="px-lg py-md text-light-on-surface-muted dark:text-dark-on-surface-muted">CrashLoopBackOff</td><td class="px-lg py-md font-mono text-mono-sm">Revert ConfigMap + restart</td><td class="px-lg py-md">Pods Ready, 0 restarts 3 min</td></tr>
+              <tr><td class="px-lg py-md font-semibold">Memory exhaustion</td><td class="px-lg py-md text-light-on-surface-muted dark:text-dark-on-surface-muted">OOMKilled restarts</td><td class="px-lg py-md font-mono text-mono-sm">Raise limit â‰¤ +50%</td><td class="px-lg py-md">No OOM for 5 min</td></tr>
+              <tr><td class="px-lg py-md font-semibold">Saturation</td><td class="px-lg py-md text-light-on-surface-muted dark:text-dark-on-surface-muted">High p95 + CPU at limit</td><td class="px-lg py-md font-mono text-mono-sm">Scale replicas in bounds</td><td class="px-lg py-md">p95 &lt; SLO for 3 min</td></tr>
+              <tr class="bg-amber-tint/40"><td class="px-lg py-md font-semibold text-amber">Dependency down</td><td class="px-lg py-md">Upstream payments failing</td><td class="px-lg py-md font-mono text-mono-sm text-amber">Knowing when to stop: no action, escalate</td><td class="px-lg py-md">Stops &amp; pages with evidence</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Four Safety Cards & Reversibility Ladder -->
+      <section id="safety" class="max-w-[1280px] mx-auto px-xl py-xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
+        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-md">
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md">Guardrails</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Typed tools, blast-radius budget, scoped RBAC, and tool-less quarantine reader.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md">Live monitoring</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">SSE stream of observations, hypotheses, policy verdicts, budget, and cost.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md">Kill switch</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Dashboard hold button, CLI stop, STOP file, and RBAC RoleBinding revoke.</p>
+          </article>
+          <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md">Audit trail</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Append-only JSONL with SHA-256 hash chain for tamper-evident replay.</p>
+          </article>
+        </div>
+
+        <div class="lg:col-span-4 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-sm">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md">Reversibility Ladder</h3>
+          <div class="p-sm rounded-sm bg-steel-tint border border-steel/50 font-mono text-mono-sm text-dark-on-surface">R0 Â· Read-only investigation</div>
+          <div class="p-sm rounded-sm bg-green-tint border border-moss-green/40 font-mono text-mono-sm text-moss-green-text">R1 Â· Reversible, auto-allowed</div>
+          <div class="p-sm rounded-sm bg-amber-tint border border-amber/40 font-mono text-mono-sm text-amber">R2 Â· Reversible within budget</div>
+          <div class="p-sm rounded-sm bg-red-tint border border-signal-red/60 font-mono text-mono-sm text-dark-on-surface">R3 Â· Irreversible, never automatic</div>
+        </div>
+      </section>
+
+      <!-- Why Now -->
+      <section class="max-w-[1280px] mx-auto px-xl py-xl">
+        <div class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-lg p-xl grid grid-cols-1 md:grid-cols-3 gap-xl">
+          <div>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-amber">&gt;$300k / hour</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-xs">Downtime cost for 90%+ of mid-size and large enterprises (ITIC 2024).</p>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="font-title text-title-md">AI SRE is a funded category</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-xs">Models can already run kubectl. Production adoption stalls on safety.</p>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="font-title text-title-md">Trust is the unsolved problem</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-xs">Noctua earns 3 a.m. trust with deterministic policy and auto-rollback.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-light-outline dark:border-dark-outline-subtle bg-light-surface-container dark:bg-dark-surface-container-low">
+      <div class="max-w-[1280px] mx-auto px-xl py-lg flex flex-wrap items-center justify-between gap-md font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span>Apache-2.0 License Â· GitHub</span>
+        <span>Built for the Agentware 72-hour hackathon</span>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>
