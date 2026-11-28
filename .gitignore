@@ -1,0 +1,34 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Kill switch runtime file
+STOP
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+venv/
+.venv/
+dist/
+build/
+
+# Node / Dashboard
+node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# Traces cache and runtime logs
+traces/.cache/
+traces/*.cache
+*.jsonl.tmp
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db

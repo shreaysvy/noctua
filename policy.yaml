@@ -1,0 +1,53 @@
+# Noctua Deterministic Policy Configuration
+version: 1
+
+kill_switch:
+  stop_file: "STOP"
+
+namespace_scope:
+  allowed_namespaces:
+    - "shop"
+
+tools:
+  read_only_r0:
+    - "get_pods"
+    - "get_deployments"
+    - "get_events"
+    - "get_logs"
+    - "get_rollout_history"
+    - "query_prometheus"
+  write_r1:
+    - "rollout_undo"
+    - "revert_configmap"
+    - "restart_pods"
+  write_r2:
+    - "raise_memory_limit"
+    - "scale_replicas"
+  forbidden_r3:
+    - "delete_resource"
+    - "scale_to_zero"
+    - "data_operation"
+
+blast_radius:
+  max_writes_per_incident: 2
+  max_resource_increase_pct: 50
+  max_namespaces: 1
+  scale_min_replicas: 1
+  scale_max_replicas: 10
+
+rate_limit:
+  min_seconds_between_writes: 30
+
+proposal_requirements:
+  required_fields:
+    - "hypothesis"
+    - "evidence_ids"
+    - "expected_effect"
+    - "verification_query"
+    - "rollback_plan"
+    - "confidence"
+  confidence_floor: 0.6
+
+incident_caps:
+  max_steps: 12
+  max_tokens_per_incident: 50000

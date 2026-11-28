@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+# Noctua pre-commit secret scanner (zero-dependency fallback + optional gitleaks)
+set -e
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner
+fi
+
+# Block committing .env files (except .env.example)
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+for f in $staged_files; do
+  case "$f" in
+    .env|.env.*)
+      if [ "$f" != ".env.example" ]; then
+        echo "ERROR: Refusing to commit secret env file: $f" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+# Scan staged additions for common secret patterns
+if git diff --cached -U0 | grep -E '^\+.*(AIza[0-9A-Za-z_-]{35}|sk-ant-[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}|xoxb-[0-9A-Za-z-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' >/dev/null 2>&1; then
+  echo "ERROR: Potential secret detected in staged changes. Remove it before committing." >&2
+  exit 1
+fi
