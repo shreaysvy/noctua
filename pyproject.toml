@@ -1,0 +1,46 @@
+[project]
+name = "noctua"
+version = "0.1.0"
+description = "Autonomous on-call agent for Kubernetes incident response with deterministic guardrails"
+readme = "../README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "fastapi==0.115.6",
+    "httpx==0.28.1",
+    "kubernetes==31.0.0",
+    "pydantic==2.10.4",
+    "pyyaml==6.0.2",
+    "uvicorn==0.34.0",
+]
+
+[project.scripts]
+noctua = "noctua.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "ruff==0.8.4",
+]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["noctua"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not slow'"
+markers = [
+    "slow: slow mutation tests (run with make test-all / tasks.ps1 test-all)",
+]
+filterwarnings = [
+    "ignore:The anyio\\.abc\\.BlockingPortal alias is deprecated:DeprecationWarning:starlette\\.testclient",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
