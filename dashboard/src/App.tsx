@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fetchIncidents } from "./api/client";
 import { ArchitecturePage } from "./pages/ArchitecturePage";
 import { AuditPage } from "./pages/AuditPage";
 import { ConsolePage } from "./pages/ConsolePage";
@@ -14,10 +15,14 @@ function getHashRoute(): string {
 
 export default function App() {
   const [route, setRoute] = useState<string>(getHashRoute);
+  const [publicDemo, setPublicDemo] = useState<boolean>(false);
 
   useEffect(() => {
     const onHash = () => setRoute(getHashRoute());
     window.addEventListener("hashchange", onHash);
+    fetchIncidents()
+      .then((res) => setPublicDemo(Boolean(res.public_demo)))
+      .catch(() => {});
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
@@ -58,6 +63,11 @@ export default function App() {
           );
         })}
       </nav>
+      {publicDemo && (
+        <div className="bg-amber-tint border-b border-amber/40 px-6 py-1.5 text-xs font-mono text-amber text-center">
+          Public demo: simulated cluster
+        </div>
+      )}
       <div className="flex-1">{page}</div>
     </div>
   );

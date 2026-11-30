@@ -29,6 +29,7 @@ export interface KillInfo {
 export interface IncidentsResponse {
   mode: string;
   planner_mode?: string;
+  public_demo?: boolean;
   time_compression: number;
   killed: boolean;
   kill_info?: KillInfo;
@@ -52,7 +53,7 @@ export interface AuditVerifyResponse {
   head_hash: string;
 }
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
 export async function fetchIncidents(): Promise<IncidentsResponse> {
   const res = await fetch(`${API_BASE}/incidents`);
@@ -234,9 +235,10 @@ export function subscribeEvents(
   onEvent: (ev: StreamEvent) => void,
   onStatusChange: (connected: boolean) => void
 ): () => void {
-  const source = new EventSource(`${API_BASE}/events`);
-  source.onopen = () => onStatusChange(true);
-  source.onerror = () => onStatusChange(false);
+  let closed = false;
+  let source: EventSource | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let backoffMs = 1000;
 
   const types = [
     "intake",
@@ -256,14 +258,39 @@ export function subscribeEvents(
     "kill_engaged",
     "report_generated",
   ];
-  for (const t of types) {
-    source.addEventListener(t, (msg: MessageEvent) => {
-      try {
-        onEvent(JSON.parse(msg.data) as StreamEvent);
-      } catch {
-        // ignore malformed SSE frame
+
+  const connect = () => {
+    if (closed) return;
+    source = new EventSource(`${API_BASE}/events`);
+    source.onopen = () => {
+      backoffMs = 1000;
+      onStatusChange(true);
+    };
+    source.onerror = () => {
+      onStatusChange(false);
+      if (!closed && source && source.readyState === EventSource.CLOSED) {
+        source.close();
+        retryTimer = setTimeout(() => {
+          backoffMs = Math.min(5000, backoffMs * 2);
+          connect();
+        }, backoffMs);
       }
-    });
-  }
-  return () => source.close();
+    };
+    for (const t of types) {
+      source.addEventListener(t, (msg: MessageEvent) => {
+        try {
+          onEvent(JSON.parse(msg.data) as StreamEvent);
+        } catch {
+          // ignore malformed SSE frame
+        }
+      });
+    }
+  };
+
+  connect();
+  return () => {
+    closed = true;
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    source?.close();
+  };
 }
