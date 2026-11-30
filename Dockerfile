@@ -10,6 +10,7 @@ RUN npm run build
 FROM python:3.12-slim AS runtime
 WORKDIR /app
 
+COPY README.md ./README.md
 COPY agent/pyproject.toml agent/README.md* ./agent/
 COPY agent/noctua ./agent/noctua
 RUN pip install --no-cache-dir ./agent
