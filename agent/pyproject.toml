@@ -8,6 +8,7 @@ license = { text = "Apache-2.0" }
 dependencies = [
     "fastapi==0.115.6",
     "httpx==0.28.1",
+    "kubernetes==31.0.0",
     "pydantic==2.10.4",
     "pyyaml==6.0.2",
     "uvicorn==0.34.0",
@@ -32,6 +33,13 @@ packages = ["noctua"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-m 'not slow'"
+markers = [
+    "slow: slow mutation tests (run with make test-all / tasks.ps1 test-all)",
+]
+filterwarnings = [
+    "ignore:The anyio\\.abc\\.BlockingPortal alias is deprecated:DeprecationWarning:starlette\\.testclient",
+]
 
 [tool.ruff]
 line-length = 100

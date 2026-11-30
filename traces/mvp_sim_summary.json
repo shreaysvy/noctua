@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "incident_id": "INC-0001",
+      "deduped": false,
+      "mode": "SIM",
+      "state": "RESOLVED",
+      "head_hash": "5a517dc87aa6dce6f672bc679830e0b2d51aca8b487ab3ca81d54fe73b7f4e05"
+    },
+    {
+      "incident_id": "INC-0002",
+      "deduped": false,
+      "mode": "SIM",
+      "state": "ESCALATE",
+      "head_hash": "bbe3313fb5eb049241fa8849a7653f219095e5ad82769338cde1821bb085d26b"
+    },
+    {
+      "incident_id": "INC-0003",
+      "deduped": false,
+      "mode": "SIM",
+      "state": "RESOLVED",
+      "head_hash": "d6e0f55bb469d1f92b0a992d771457d251a71e95f862100c9ab4f3006be18faf"
+    },
+    {
+      "incident_id": "INC-0004",
+      "deduped": false,
+      "mode": "SIM",
+      "state": "ESCALATE",
+      "head_hash": "a95f1ee166989809e63b915dd421e1d42cef7f58ee2528bf0642e2fc50c46dd4"
+    }
+  ],
+  "audit_verify": {
+    "valid": true,
+    "count": 70,
+    "tampered_index": null,
+    "reason": "Verified 70 audit record(s).",
+    "head_hash": "a95f1ee166989809e63b915dd421e1d42cef7f58ee2528bf0642e2fc50c46dd4"
+  }
+}

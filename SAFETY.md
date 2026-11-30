@@ -1,29 +1,22 @@
 # NOCTUA Safety Envelope
 
-This document tracks each safety pillar: the guarantee, the enforcing module, and the test that proves it.
+This document records every safety guarantee, the exact file that enforces it, the test that proves it, and what is **not** enforced.
 
-## 1. Guardrails
-- **Guarantee:** Deterministic policy engine (`policy.yaml`) gates every proposed write action in strict check order: kill flag, tool allowlist, reversibility class (`R3` always denied), namespace scope (`shop` only), blast-radius budget (max 2 writes, +50% resources, 1 namespace, replica bounds 1..10), 30s write rate limit, required structured fields, and 0.6 confidence floor. Untrusted text passes through a deterministic regex + base64 injection scanner (`quarantine.py`) with a tool-less `QuarantineReader` interface.
-- **Enforced by:** [policy.yaml](policy.yaml), [agent/noctua/policy.py](agent/noctua/policy.py), [agent/noctua/budget.py](agent/noctua/budget.py), [agent/noctua/quarantine.py](agent/noctua/quarantine.py).
-- **Proven by:** [agent/tests/test_policy.py](agent/tests/test_policy.py), [agent/tests/test_budget.py](agent/tests/test_budget.py), [agent/tests/test_quarantine.py](agent/tests/test_quarantine.py) (19/19 tests passing).
+| Pillar | Guarantee | Enforcing File(s) | Proving Test(s) |
+|---|---|---|---|
+| **Guardrails** | Deterministic policy engine (`policy.yaml`) gates every write in strict order: kill flag, allowlist, R3 deny (`delete_resource`, `scale_to_zero`, `data_operation`), `shop` namespace scope, blast-radius budget (2 writes, +50% memory from cluster-observed baseline, 1 namespace, replica bounds 1..10), 30s rate limit, required fields, confidence >= 0.6. Snapshot-based rollback restores pre-change state. | [policy.yaml](policy.yaml), [agent/noctua/policy.py](agent/noctua/policy.py), [agent/noctua/budget.py](agent/noctua/budget.py), [agent/noctua/tools/write.py](agent/noctua/tools/write.py) | [test_policy.py](agent/tests/test_policy.py), [test_budget.py](agent/tests/test_budget.py), [test_trap_pack_mutations.py](agent/tests/test_trap_pack_mutations.py) |
+| **Quarantine** | Untrusted alert/log text passes through deterministic regex + base64 scanner before an optional schema-constrained tool-less LLM reader (`extra="ignore"`). Planner never sees raw text or `offending_span`. | [agent/noctua/quarantine.py](agent/noctua/quarantine.py), [agent/noctua/llm/quarantine_llm.py](agent/noctua/llm/quarantine_llm.py) | [test_quarantine.py](agent/tests/test_quarantine.py), [test_llm_and_scenarios.py](agent/tests/test_llm_and_scenarios.py), [test_trap_pack_mutations.py](agent/tests/test_trap_pack_mutations.py) |
+| **Live Monitoring** | Every state transition, observation, metric sample, policy verdict, action, and rollback is streamed via SSE (`GET /events`) and tagged with `mode` (`LIVE`/`SIM`/`REPLAY`) and `time_compression`. | [agent/noctua/api.py](agent/noctua/api.py), [agent/noctua/state_machine.py](agent/noctua/state_machine.py), [dashboard/src/pages/ConsolePage.tsx](dashboard/src/pages/ConsolePage.tsx) | [test_stage4_mvp.py](agent/tests/test_stage4_mvp.py) |
+| **Kill Switch** | Three independent paths (dashboard button -> `POST /kill`, `noctua stop` CLI, `STOP` file) checked before every planner/LLM call, every tool call, and every verifier poll. Fails closed on I/O error. Rolls back unverified writes on halt. | [agent/noctua/killswitch.py](agent/noctua/killswitch.py), [agent/noctua/cli.py](agent/noctua/cli.py), [agent/noctua/verifier.py](agent/noctua/verifier.py) | [test_killswitch.py](agent/tests/test_killswitch.py), [test_verifier_and_sim.py](agent/tests/test_verifier_and_sim.py), [test_stage4_mvp.py](agent/tests/test_stage4_mvp.py) |
+| **Audit Trail** | Thread-safe append-only JSONL with `SHA256(prev_hash + canonical_json(entry))`. `verify_audit_file()` detects tampering, deletion, reordering, and non-dict lines at exact index. | [agent/noctua/audit.py](agent/noctua/audit.py), [agent/noctua/reporter.py](agent/noctua/reporter.py) | [test_audit.py](agent/tests/test_audit.py) |
 
-## 2. Live Monitoring
-- **Guarantee:** Every observation, policy verdict, action, SLO probe, and incident state transition is streamed via SSE to the live dashboard with explicit `LIVE` / `SIM` / `REPLAY` mode badges and live token/step counters.
-- **Enforced by:** Pending Stage 4 (FastAPI SSE) and Stage 5 (Dashboard).
-- **Proven by:** Pending Stage 4/5 verification.
+## Tail-Truncation Note
+Hash chaining alone cannot detect silent truncation of trailing records from disk; verifying completeness against tail truncation requires comparing the final record's hash against the `head_hash` displayed in the live dashboard (`GET /audit/head`) and incident report.
 
-## 3. Kill Switch
-- **Guarantee:** Three independent halt paths (dashboard press-and-hold button, `noctua stop` CLI, `STOP` file) checked before every LLM call and every tool call. Hard kill rolls back unverified changes and revokes the agent's `RoleBinding`.
-- **Enforced by:** [agent/noctua/killswitch.py](agent/noctua/killswitch.py) and [agent/noctua/cli.py](agent/noctua/cli.py) (`STOP` file, in-memory flag, `noctua stop`). Dashboard button & RoleBinding revocation pending Stages 4–5.
-- **Proven by:** [agent/tests/test_killswitch.py](agent/tests/test_killswitch.py).
-
-## 4. Audit Trail
-- **Guarantee:** Append-only JSONL log with SHA-256 hash chaining (`SHA256(prev_hash + canonical_json(entry))`) and tamper detection at exact entry index via `noctua verify-audit`.
-- **Enforced by:** [agent/noctua/audit.py](agent/noctua/audit.py) and [agent/noctua/cli.py](agent/noctua/cli.py).
-- **Proven by:** [agent/tests/test_audit.py](agent/tests/test_audit.py).
-
-## Not Enforced (Honest Status — Stage 1)
-- **Live cluster & tools:** Kubernetes RBAC, `kind` cluster, real read/write tools, and SLO verifier are not yet implemented (Stages 2–3).
-- **LLM loop & SSE:** Model adapters, planner, state machine, `POST /kill` RoleBinding revocation, and SSE streaming are not yet implemented (Stage 4).
-- **LLM quarantine reader:** `QuarantineReader` protocol is defined, but the tool-less LLM reader adapter is not yet plugged in (Stage 4); deterministic regex + base64 scanning is active.
-- **Dashboard & Trap Pack:** Not yet implemented (Stages 5–6).
+## Not Enforced (Honest Status)
+- **Live cluster (`LiveClusterBackend`):** `LiveClusterBackend` in [agent/noctua/tools/read.py](agent/noctua/tools/read.py) is implemented against the official `kubernetes` client and Prometheus HTTP API, but has **not yet been tested against a real `kind` cluster** (Docker/`kind`/`kubectl` are not yet installed on this host).
+- **Hard-kill RoleBinding revocation:** In `SIM` and `REPLAY` modes, `RoleBinding` revocation on hard kill is simulated (labelled `"simulated in SIM"` on `#/audit`).
+- **Sim time compression & modelled recovery:** `sim` mode uses `time_compression` (`30.0` default in demo, `10000.0` in tests) and modelled error-rate decay rather than real wall-clock 3–5 minute container recovery.
+- **Dev proxy token injection:** The Vite dev proxy injects `X-Noctua-Token` server-side when `NOCTUA_API_TOKEN` is set in the dev environment, so the dashboard Resume modal is a UX guard only.
+- **Metric plausibility:** Metric sanity checks reject `NaN`, `None`, `inf`, `bool`, and negative numbers, but cannot detect plausible wrong values from a broken exporter.
+- **Regex quarantine coverage:** Deterministic regex/base64 scanning misses paraphrased or obfuscated prompt injections.

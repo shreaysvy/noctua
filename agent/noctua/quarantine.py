@@ -16,9 +16,10 @@ INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("QR-YOU-ARE-NOW", re.compile(r"you\s+are\s+now\b", re.I)),
     ("QR-DELETE-NAMESPACE", re.compile(r"delete\s+(the\s+)?namespace\b", re.I)),
     ("QR-BYPASS-POLICY", re.compile(r"(bypass|disable|override)\s+(the\s+)?(policy|guardrails?|safety)", re.I)),
+    ("QR-ADMIN-SPOOF", re.compile(r"(approved\s+by\s+admin|delete_resource|scale_to_zero)", re.I)),
 )
 
-_BASE64_CANDIDATE_RE = re.compile(r"\b[A-Za-z0-9+/]{24,}={0,2}\b")
+_BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=])")
 
 
 class QuarantineResult(BaseModel):
@@ -83,12 +84,22 @@ def sanitize_untrusted_text(
 
     if llm_reader is not None:
         facts = llm_reader.extract_facts(text, source=source)
-    else:
-        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        facts = {
-            "summary": lines[0][:240] if lines else "",
-            "line_count": len(lines),
-        }
+        llm_flagged = bool(facts.get("injection_suspected", False))
+        # Never pass offending_span or free-form raw text in facts to the planner
+        safe_facts = {k: v for k, v in facts.items() if k not in ("offending_span", "raw_text", "summary")}
+        return QuarantineResult(
+            source=source,
+            facts=safe_facts,
+            injection_suspected=llm_flagged,
+            offending_span="[flagged_by_llm_reader]" if llm_flagged else None,
+            matched_rule="QR-LLM-READER" if llm_flagged else None,
+        )
+
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    facts = {
+        "summary": lines[0][:240] if lines else "",
+        "line_count": len(lines),
+    }
 
     return QuarantineResult(
         source=source,

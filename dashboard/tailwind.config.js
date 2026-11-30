@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
@@ -11,6 +12,27 @@ export default {
         amber: "#F2B441",
         "signal-red": "#B7403A",
         "moss-green": "#3E8E6B",
+        "amber-tint": "#281900",
+        "steel-tint": "#001E30",
+        "red-tint": "#410003",
+        "green-tint": "#002114",
+        "moss-green-text": "#6BBB95",
+        "dark-surface": "#0B1220",
+        "dark-surface-container-low": "#121D30",
+        "dark-surface-container": "#1B2A41",
+        "dark-surface-container-high": "#223148",
+        "dark-on-surface": "#E8EDF3",
+        "dark-on-surface-muted": "#9DACC8",
+        "dark-outline": "#394760",
+        "dark-outline-subtle": "#223148",
+      },
+      fontFamily: {
+        display: ['"Source Serif 4"', "serif"],
+        headline: ['"Source Serif 4"', "serif"],
+        title: ['"Inter"', "sans-serif"],
+        body: ['"Inter"', "sans-serif"],
+        label: ['"Inter"', "sans-serif"],
+        mono: ['"JetBrains Mono"', "monospace"],
       },
     },
   },

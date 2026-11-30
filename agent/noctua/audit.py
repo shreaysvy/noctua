@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,11 +35,13 @@ class AuditVerifyResult:
 
 
 class AuditLogger:
-    """Append-only hash-chained JSONL audit log writer."""
+    """Thread-safe, append-only hash-chained JSONL audit log writer."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, time_compression: float | None = None) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.time_compression = time_compression
+        self._lock = threading.Lock()
         self._last_hash, self._next_index = self._recover_tail()
 
     def _recover_tail(self) -> tuple[str, int]:
@@ -58,23 +61,27 @@ class AuditLogger:
         payload: dict[str, Any],
         timestamp: str | None = None,
     ) -> dict[str, Any]:
-        """Append a single hash-chained record and return the written dict."""
-        ts = timestamp or datetime.now(timezone.utc).isoformat()
-        body = {
-            "index": self._next_index,
-            "timestamp": ts,
-            "event_type": event_type,
-            "incident_id": incident_id,
-            "payload": payload,
-            "prev_hash": self._last_hash,
-        }
-        entry_hash = compute_entry_hash(self._last_hash, body)
-        record = {**body, "hash": entry_hash}
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(canonical_json(record) + "\n")
-        self._last_hash = entry_hash
-        self._next_index += 1
-        return record
+        """Append a single hash-chained record under a threading lock."""
+        with self._lock:
+            ts = timestamp or datetime.now(timezone.utc).isoformat()
+            enriched_payload = dict(payload)
+            if self.time_compression is not None and "time_compression" not in enriched_payload:
+                enriched_payload["time_compression"] = self.time_compression
+            body = {
+                "index": self._next_index,
+                "timestamp": ts,
+                "event_type": event_type,
+                "incident_id": incident_id,
+                "payload": enriched_payload,
+                "prev_hash": self._last_hash,
+            }
+            entry_hash = compute_entry_hash(self._last_hash, body)
+            record = {**body, "hash": entry_hash}
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(canonical_json(record) + "\n")
+            self._last_hash = entry_hash
+            self._next_index += 1
+            return record
 
 
 def verify_audit_file(path: str | Path) -> AuditVerifyResult:
@@ -97,6 +104,14 @@ def verify_audit_file(path: str | Path) -> AuditVerifyResult:
                 count=len(lines),
                 tampered_index=idx,
                 reason=f"Invalid JSON at index {idx}: {exc}",
+            )
+
+        if not isinstance(record, dict):
+            return AuditVerifyResult(
+                valid=False,
+                count=len(lines),
+                tampered_index=idx,
+                reason=f"Expected JSON object at index {idx}, got {type(record).__name__}",
             )
 
         if record.get("index") != idx:

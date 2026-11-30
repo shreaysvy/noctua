@@ -1,8 +1,16 @@
 #!/usr/bin/env sh
-# Noctua pre-commit secret scanner (zero-dependency fallback + optional gitleaks)
+# Noctua pre-commit secret scanner (requires gitleaks + regex fallback)
 set -e
 
-if command -v gitleaks >/dev/null 2>&1; then
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "ERROR: gitleaks is missing from PATH. Refusing to commit without secret scan." >&2
+  echo "Install on Windows: winget install Gitleaks.Gitleaks" >&2
+  exit 1
+fi
+
+if gitleaks git --help >/dev/null 2>&1; then
+  gitleaks git --staged --no-banner
+else
   gitleaks protect --staged --no-banner
 fi
 
@@ -19,7 +27,7 @@ for f in $staged_files; do
   esac
 done
 
-# Scan staged additions for common secret patterns
+# Secondary regex check on staged additions
 if git diff --cached -U0 | grep -E '^\+.*(AIza[0-9A-Za-z_-]{35}|sk-ant-[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}|xoxb-[0-9A-Za-z-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' >/dev/null 2>&1; then
   echo "ERROR: Potential secret detected in staged changes. Remove it before committing." >&2
   exit 1

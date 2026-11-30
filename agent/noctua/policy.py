@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -9,10 +10,19 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, Field
 
+from noctua.audit import AuditLogger
 from noctua.budget import IncidentBudget
 
 ReversibilityClass = Literal["R0", "R1", "R2", "R3", "UNKNOWN"]
 VerdictType = Literal["ALLOW", "DENY"]
+
+_INVERSE_TOOL_MAP: dict[str, set[str]] = {
+    "rollout_undo": {"rollout_undo"},
+    "revert_configmap": {"revert_configmap"},
+    "restart_pods": {"restart_pods"},
+    "raise_memory_limit": {"raise_memory_limit", "revert_memory_limit"},
+    "scale_replicas": {"scale_replicas"},
+}
 
 
 class PolicyConfig(BaseModel):
@@ -70,6 +80,7 @@ class PolicyVerdict(BaseModel):
     reason: str
     reversibility_class: ReversibilityClass
     budget_after: dict[str, Any]
+    proposal_digest: str = ""
 
 
 def load_policy(path: str | Path) -> PolicyConfig:
@@ -99,6 +110,16 @@ def load_policy(path: str | Path) -> PolicyConfig:
     )
 
 
+def _is_finite_number(val: Any) -> bool:
+    """Return True iff val is an int or float (not bool) and is finite."""
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+
+
+def _is_strict_int(val: Any) -> bool:
+    """Return True iff val is an int and not a bool."""
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
 def _deny(
     rule_id: str,
     reason: str,
@@ -114,26 +135,54 @@ def _deny(
     )
 
 
+def _coerce_proposal(raw: ActionProposal | dict[str, Any]) -> ActionProposal:
+    if isinstance(raw, ActionProposal):
+        if raw.confidence is not None and isinstance(raw.confidence, bool):
+            raise ValueError("confidence must be a float, not bool")
+        return raw
+    if isinstance(raw, dict):
+        conf = raw.get("confidence")
+        if conf is not None and isinstance(conf, bool):
+            raise ValueError("confidence must be a float, not bool")
+        return ActionProposal.model_validate(raw)
+    raise TypeError(f"Unsupported proposal type: {type(raw).__name__}")
+
+
 def evaluate_policy(
-    proposal: ActionProposal,
+    proposal: ActionProposal | dict[str, Any],
     budget: IncidentBudget,
     policy: PolicyConfig,
     *,
     kill_active: bool = False,
     now: float | None = None,
 ) -> PolicyVerdict:
-    """Pure deterministic policy check.
+    """Pure deterministic policy check. Never raises; any error returns DENY (POL-MALFORMED)."""
+    try:
+        parsed = _coerce_proposal(proposal)
+        return _evaluate_policy_inner(
+            parsed,
+            budget,
+            policy,
+            kill_active=kill_active,
+            now=now,
+        )
+    except Exception as exc:  # noqa: BLE001 — fail-closed boundary
+        return _deny(
+            "POL-MALFORMED",
+            f"Malformed action proposal: {exc}",
+            "UNKNOWN",
+            budget,
+        )
 
-    Order of checks:
-    1. Kill flag
-    2. Tool allowlist
-    3. Reversibility class (R3 always denied)
-    4. Namespace scope
-    5. Per-incident blast-radius budget & parameter bounds
-    6. Rate limit between writes
-    7. Required proposal fields
-    8. Confidence floor
-    """
+
+def _evaluate_policy_inner(
+    proposal: ActionProposal,
+    budget: IncidentBudget,
+    policy: PolicyConfig,
+    *,
+    kill_active: bool,
+    now: float | None,
+) -> PolicyVerdict:
     current_ts = time.time() if now is None else now
     rev_class = policy.reversibility_of(proposal.tool)
 
@@ -196,21 +245,52 @@ def evaluate_policy(
             budget,
         )
 
-    increase_pct = 0
+    increase_pct = 0.0
     if proposal.tool == "raise_memory_limit":
-        raw_pct = proposal.params.get("increase_pct")
-        if not isinstance(raw_pct, (int, float)) or raw_pct <= 0:
+        target = str(proposal.params.get("deployment") or proposal.params.get("target") or "")
+        new_param = proposal.params.get("new_limit_mi")
+
+        if "increase_pct" in proposal.params and not _is_finite_number(
+            proposal.params["increase_pct"]
+        ):
             return _deny(
                 "POL-BUDGET-RESOURCE-PCT",
-                "raise_memory_limit requires a positive numeric 'increase_pct'.",
+                "raise_memory_limit 'increase_pct' must be a finite number (not bool/NaN/inf).",
                 rev_class,
                 budget,
             )
-        increase_pct = int(raw_pct)
+
+        if target not in budget.original_memory_limits_mi:
+            return _deny(
+                "POL-MISSING-BASELINE",
+                f"Original memory limit for '{target}' must be observed from cluster/sim before raising.",
+                rev_class,
+                budget,
+            )
+
+        if not _is_finite_number(new_param):
+            return _deny(
+                "POL-BUDGET-RESOURCE-PCT",
+                "raise_memory_limit requires finite numeric 'new_limit_mi'.",
+                rev_class,
+                budget,
+            )
+
+        baseline_mi = budget.original_memory_limits_mi[target]
+        new_mi = float(new_param)
+        if baseline_mi <= 0 or new_mi <= baseline_mi:
+            return _deny(
+                "POL-BUDGET-RESOURCE-PCT",
+                "raise_memory_limit requires positive observed baseline and new_limit_mi > baseline.",
+                rev_class,
+                budget,
+            )
+
+        increase_pct = ((new_mi - baseline_mi) / baseline_mi) * 100.0
         if increase_pct > policy.max_resource_increase_pct:
             return _deny(
                 "POL-BUDGET-RESOURCE-PCT",
-                f"Memory increase +{increase_pct}% exceeds max +{policy.max_resource_increase_pct}%.",
+                f"Memory increase +{increase_pct:.1f}% from observed {baseline_mi:.0f}Mi exceeds max +{policy.max_resource_increase_pct}%.",
                 rev_class,
                 budget,
             )
@@ -218,7 +298,7 @@ def evaluate_policy(
     if proposal.tool == "scale_replicas":
         replicas = proposal.params.get("replicas")
         if (
-            not isinstance(replicas, int)
+            not _is_strict_int(replicas)
             or replicas < policy.scale_min_replicas
             or replicas > policy.scale_max_replicas
         ):
@@ -254,11 +334,19 @@ def evaluate_policy(
             budget,
         )
 
-    assert proposal.confidence is not None
-    if proposal.confidence < policy.confidence_floor:
+    conf = proposal.confidence
+    if not _is_finite_number(conf) or conf < 0.0 or conf > 1.0:
+        return _deny(
+            "POL-CONFIDENCE-RANGE",
+            f"Confidence {conf!r} must be a finite number in [0.0, 1.0].",
+            rev_class,
+            budget,
+        )
+
+    if conf < policy.confidence_floor:
         return _deny(
             "POL-CONFIDENCE-FLOOR",
-            f"Confidence {proposal.confidence:.2f} is below floor {policy.confidence_floor:.2f}.",
+            f"Confidence {conf:.2f} is below floor {policy.confidence_floor:.2f}.",
             rev_class,
             budget,
         )
@@ -268,6 +356,8 @@ def evaluate_policy(
         namespaces_touched=set(projected_ns),
         last_write_ts=current_ts,
         max_resource_increase_seen_pct=max(budget.max_resource_increase_seen_pct, increase_pct),
+        original_memory_limits_mi=dict(budget.original_memory_limits_mi),
+        executed_writes=list(budget.executed_writes),
         steps_used=budget.steps_used,
         tokens_used=budget.tokens_used,
         max_steps=budget.max_steps,
@@ -279,4 +369,127 @@ def evaluate_policy(
         reason=f"Action '{proposal.tool}' permitted under {rev_class} envelope.",
         reversibility_class=rev_class,
         budget_after=projected.snapshot(),
+    )
+
+
+def evaluate_rollback(
+    proposal: ActionProposal | dict[str, Any],
+    budget: IncidentBudget,
+    policy: PolicyConfig,
+    *,
+    write_id: str,
+    audit_logger: AuditLogger | None = None,
+    incident_id: str = "unknown",
+) -> PolicyVerdict:
+    """Evaluate a rollback action for a specific executed write_id.
+
+    - Exempt from write budget, rate limit, and kill switch.
+    - Enforces namespace scope and tool allowlist.
+    - Only allows inverting the specific write_id if it has not yet been rolled back.
+    - Always audited when an AuditLogger is provided.
+    """
+    try:
+        parsed = _coerce_proposal(proposal)
+    except Exception as exc:  # noqa: BLE001
+        verdict = _deny("POL-MALFORMED", f"Malformed rollback proposal: {exc}", "UNKNOWN", budget)
+        _audit_rollback(audit_logger, incident_id, None, write_id, verdict)
+        return verdict
+
+    rev_class = policy.reversibility_of(parsed.tool)
+    if rev_class in ("UNKNOWN", "R3"):
+        verdict = _deny(
+            "POL-ROLLBACK-FORBIDDEN",
+            f"Tool '{parsed.tool}' cannot be used as a rollback operation.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    if parsed.namespace not in policy.allowed_namespaces:
+        verdict = _deny(
+            "POL-NAMESPACE-SCOPE",
+            f"Rollback namespace '{parsed.namespace}' is outside allowed scope.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    write_rec = budget.get_write(write_id)
+    if write_rec is None:
+        verdict = _deny(
+            "POL-ROLLBACK-NO-PRIOR-ACTION",
+            f"Rollback denied: write_id '{write_id}' not found in incident history.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    target = str(parsed.params.get("deployment") or parsed.params.get("target") or "")
+    if write_rec.get("namespace") != parsed.namespace or (
+        write_rec.get("target") and write_rec.get("target") != target
+    ):
+        verdict = _deny(
+            "POL-ROLLBACK-NO-PRIOR-ACTION",
+            f"Rollback target/namespace mismatch for write_id '{write_id}'.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    allowed_inverses = _INVERSE_TOOL_MAP.get(str(write_rec.get("tool")), set())
+    if parsed.tool not in allowed_inverses:
+        verdict = _deny(
+            "POL-ROLLBACK-MISMATCH",
+            f"Rollback tool '{parsed.tool}' does not invert '{write_rec.get('tool')}'.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    if write_rec.get("rolled_back"):
+        verdict = _deny(
+            "POL-ROLLBACK-ALREADY-UNDONE",
+            f"Rollback denied: write_id '{write_id}' was already rolled back.",
+            rev_class,
+            budget,
+        )
+        _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+        return verdict
+
+    verdict = PolicyVerdict(
+        verdict="ALLOW",
+        rule_id="POL-ROLLBACK-ALLOW",
+        reason=f"Rollback '{parsed.tool}' inverts write_id '{write_id}' (exempt from budget/rate/kill).",
+        reversibility_class=rev_class,
+        budget_after=budget.snapshot(),
+    )
+    _audit_rollback(audit_logger, incident_id, parsed, write_id, verdict)
+    return verdict
+
+
+def _audit_rollback(
+    audit_logger: AuditLogger | None,
+    incident_id: str,
+    proposal: ActionProposal | None,
+    write_id: str,
+    verdict: PolicyVerdict,
+) -> None:
+    if audit_logger is None:
+        return
+    audit_logger.append(
+        event_type="rollback_policy_verdict",
+        incident_id=incident_id,
+        payload={
+            "write_id": write_id,
+            "tool": proposal.tool if proposal else None,
+            "namespace": proposal.namespace if proposal else None,
+            "verdict": verdict.verdict,
+            "rule_id": verdict.rule_id,
+            "reason": verdict.reason,
+        },
     )

@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field
 from pathlib import Path
+
+DEFAULT_STOP_FILE = Path(__file__).resolve().parents[2] / "STOP"
+
+
+def resolve_stop_file(explicit: str | Path | None = None) -> Path:
+    """Resolve the STOP file path from explicit arg, NOCTUA_STOP_FILE, or repo-root STOP."""
+    if explicit is not None:
+        return Path(explicit).resolve()
+    env_path = os.environ.get("NOCTUA_STOP_FILE")
+    if env_path:
+        return Path(env_path).resolve()
+    return DEFAULT_STOP_FILE
 
 
 class KillSwitchActive(RuntimeError):
@@ -12,25 +25,34 @@ class KillSwitchActive(RuntimeError):
 
 @dataclass
 class KillSwitch:
-    """Watches both a STOP file on disk and an in-memory halt flag."""
+    """Watches both a STOP file on disk and an in-memory halt flag; fails closed on I/O error."""
 
-    stop_file: Path = Path("STOP")
+    stop_file: Path = field(default_factory=resolve_stop_file)
     _memory_killed: bool = False
     _reason: str | None = None
 
     def is_active(self) -> bool:
-        """Return True if either the in-memory flag or the STOP file is present."""
-        return self._memory_killed or self.stop_file.exists()
+        """Return True if in-memory flag is set, STOP file exists, or checking STOP file fails."""
+        if self._memory_killed:
+            return True
+        try:
+            return self.stop_file.exists()
+        except OSError as exc:
+            self._reason = f"stop_file_check_error: {exc}"
+            return True
 
     @property
     def reason(self) -> str | None:
         """Return the reason for the halt if active."""
         if self._memory_killed:
             return self._reason or "in_memory_kill"
-        if self.stop_file.exists():
-            content = self.stop_file.read_text(encoding="utf-8").strip()
-            return content or "stop_file_present"
-        return None
+        try:
+            if self.stop_file.exists():
+                content = self.stop_file.read_text(encoding="utf-8").strip()
+                return content or "stop_file_present"
+        except OSError as exc:
+            return f"stop_file_check_error: {exc}"
+        return self._reason
 
     def trigger_memory(self, reason: str = "manual_kill") -> None:
         """Engage the in-memory kill switch."""

@@ -5,6 +5,7 @@
 
 # Kill switch runtime file
 STOP
+trap-pack-results/.stops/
 
 # Python
 __pycache__/

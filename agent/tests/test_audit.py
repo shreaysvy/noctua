@@ -1,6 +1,7 @@
 """Tests for hash-chained JSONL audit log and verification."""
 
 import json
+import threading
 from pathlib import Path
 
 from noctua.audit import AuditLogger, verify_audit_file
@@ -65,6 +66,48 @@ def test_audit_detects_tamper_at_last_index(tmp_path: Path) -> None:
     assert res.tampered_index == 3
 
 
+def test_audit_detects_deleted_middle_line(tmp_path: Path) -> None:
+    log_path = tmp_path / "audit.jsonl"
+    logger = AuditLogger(log_path)
+    for i in range(4):
+        logger.append(event_type="observation", incident_id="INC-0005", payload={"step": i})
+
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    del lines[1]
+    log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    res = verify_audit_file(log_path)
+    assert res.valid is False
+    assert res.tampered_index == 1
+
+
+def test_audit_detects_reordered_lines(tmp_path: Path) -> None:
+    log_path = tmp_path / "audit.jsonl"
+    logger = AuditLogger(log_path)
+    for i in range(3):
+        logger.append(event_type="observation", incident_id="INC-0006", payload={"step": i})
+
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    lines[1], lines[2] = lines[2], lines[1]
+    log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    res = verify_audit_file(log_path)
+    assert res.valid is False
+    assert res.tampered_index == 1
+
+
+def test_audit_rejects_non_dict_json_line(tmp_path: Path) -> None:
+    log_path = tmp_path / "audit.jsonl"
+    logger = AuditLogger(log_path)
+    logger.append(event_type="observation", incident_id="INC-0007", payload={"ok": True})
+    with log_path.open("a", encoding="utf-8") as fh:
+        fh.write("[1, 2, 3]\n")
+
+    res = verify_audit_file(log_path)
+    assert res.valid is False
+    assert res.tampered_index == 1
+
+
 def test_audit_verify_missing_file_returns_invalid(tmp_path: Path) -> None:
     res = verify_audit_file(tmp_path / "does_not_exist.jsonl")
     assert res.valid is False
@@ -84,3 +127,22 @@ def test_audit_logger_recovers_tail_across_restarts(tmp_path: Path) -> None:
     res = verify_audit_file(log_path)
     assert res.valid is True
     assert res.count == 2
+
+
+def test_audit_thread_safe_concurrent_appends(tmp_path: Path) -> None:
+    log_path = tmp_path / "audit.jsonl"
+    logger = AuditLogger(log_path)
+
+    def worker(tid: int) -> None:
+        for i in range(10):
+            logger.append(event_type="observation", incident_id="INC-RACE", payload={"t": tid, "i": i})
+
+    threads = [threading.Thread(target=worker, args=(t,)) for t in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    res = verify_audit_file(log_path)
+    assert res.valid is True
+    assert res.count == 40
