@@ -25,6 +25,7 @@ import {
   IncidentSummary,
   KillInfo,
   resumeAgent,
+  resetDemo,
   StreamEvent,
   subscribeEvents,
   triggerDemoScenario,
@@ -50,6 +51,7 @@ export function ConsolePage() {
   const [incidents, setIncidents] = useState<IncidentSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<string>("SIM");
+  const [plannerMode, setPlannerMode] = useState<string>("RULE-BASED");
   const [speed, setSpeed] = useState<number>(30);
   const [killed, setKilled] = useState<boolean>(false);
   const [killInfo, setKillInfo] = useState<KillInfo | undefined>(undefined);
@@ -66,6 +68,7 @@ export function ConsolePage() {
     try {
       const [incData, auditData] = await Promise.all([fetchIncidents(), fetchAuditVerify()]);
       setMode(incData.mode);
+      setPlannerMode(incData.planner_mode ?? "RULE-BASED");
       setKilled(incData.killed);
       setKillInfo(incData.kill_info);
       setIncidents(incData.incidents);
@@ -169,6 +172,9 @@ export function ConsolePage() {
           <span className="font-headline text-lg font-semibold tracking-tight">NOCTUA</span>
           <span className="px-2 py-0.5 rounded-sm bg-amber-tint border border-amber/40 font-mono text-[11px] text-amber uppercase tabular-nums">
             {mode} · {activeIncident ? activeIncident.time_compression : speed}x
+          </span>
+          <span className="px-2 py-0.5 rounded-sm bg-dark-surface-container-high border border-dark-outline font-mono text-[11px] text-mist uppercase">
+            {plannerMode}
           </span>
           <div className="inline-flex items-center rounded border border-dark-outline bg-ink p-0.5">
             {SPEEDS.map((s) => (
@@ -280,26 +286,49 @@ export function ConsolePage() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-dark-on-surface-muted">
               Trigger Scenario ({mode})
             </h2>
-            <button
-              type="button"
-              disabled={killed || triggerBusy !== null}
-              onClick={async () => {
-                setTriggerBusy("unattended");
-                setError(null);
-                try {
-                  await triggerUnattendedDemo();
-                  await refresh();
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Failed to start unattended demo");
-                } finally {
-                  setTriggerBusy(null);
-                }
-              }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-amber text-ink text-xs font-semibold hover:bg-amber/90 disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>{triggerBusy === "unattended" ? "Starting..." : "Run Unattended Demo (30x)"}</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={killed || triggerBusy !== null}
+                onClick={async () => {
+                  setTriggerBusy("unattended");
+                  setError(null);
+                  try {
+                    await triggerUnattendedDemo();
+                    await refresh();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Failed to start unattended demo");
+                  } finally {
+                    setTriggerBusy(null);
+                  }
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-amber text-ink text-xs font-semibold hover:bg-amber/90 disabled:opacity-50"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{triggerBusy === "unattended" ? "Starting..." : "Run Unattended Demo (30x)"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={triggerBusy !== null}
+                onClick={async () => {
+                  setTriggerBusy("reset");
+                  setError(null);
+                  try {
+                    await resetDemo();
+                    setEvents([]);
+                    setSelectedId(null);
+                    await refresh();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Failed to reset demo");
+                  } finally {
+                    setTriggerBusy(null);
+                  }
+                }}
+                className="px-3 py-2 rounded bg-dark-surface-container-high border border-dark-outline text-xs font-semibold hover:border-amber disabled:opacity-50"
+              >
+                Reset demo
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {SCENARIOS.map((s) => (
                 <button

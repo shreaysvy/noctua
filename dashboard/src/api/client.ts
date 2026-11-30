@@ -28,6 +28,7 @@ export interface KillInfo {
 
 export interface IncidentsResponse {
   mode: string;
+  planner_mode?: string;
   time_compression: number;
   killed: boolean;
   kill_info?: KillInfo;
@@ -173,6 +174,33 @@ export async function triggerUnattendedDemo(): Promise<void> {
     const err = await res.text();
     throw new Error(err || `HTTP ${res.status}`);
   }
+}
+
+export async function resetDemo(): Promise<void> {
+  const res = await fetch(`${API_BASE}/demo/reset`, { method: "POST" });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err || `HTTP ${res.status}`);
+  }
+}
+
+export interface KillPathsTestResponse {
+  tested: boolean;
+  paths: Record<string, string>;
+  last_tested: {
+    button: string | null;
+    cli: string | null;
+    stop_file: string | null;
+  };
+}
+
+export async function testKillPaths(): Promise<KillPathsTestResponse> {
+  const res = await fetch(`${API_BASE}/audit/test-kill-paths`, { method: "POST" });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err || `HTTP ${res.status}`);
+  }
+  return res.json();
 }
 
 export async function resumeAgent(confirmation: string): Promise<void> {

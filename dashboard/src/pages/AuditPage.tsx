@@ -8,12 +8,15 @@ import {
   KillInfo,
   runTamperDemo,
   TamperDemoResponse,
+  testKillPaths,
+  KillPathsTestResponse,
 } from "../api/client";
 
 export function AuditPage() {
   const [verify, setVerify] = useState<AuditVerifyResponse | null>(null);
   const [tamper, setTamper] = useState<TamperDemoResponse | null>(null);
   const [killInfo, setKillInfo] = useState<KillInfo | undefined>(undefined);
+  const [killTest, setKillTest] = useState<KillPathsTestResponse | null>(null);
   const [mode, setMode] = useState<string>("SIM");
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +80,7 @@ export function AuditPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-deep-navy border border-dark-outline rounded-lg p-5 space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-dark-on-surface-muted">
-            Live Audit Chain Status
+            Audit Chain Status
           </h2>
           {verify ? (
             <div className="space-y-2 text-xs">
@@ -142,16 +145,38 @@ export function AuditPage() {
             </div>
           ) : (
             <p className="text-xs text-dark-on-surface-muted">
-              Copies the JSONL log to a temporary file, mutates record #1, and verifies exact index detection without touching the live log.
+              Copies the JSONL log to a temporary file, mutates record #1, and verifies exact index detection without touching the active audit log.
             </p>
           )}
         </div>
       </div>
 
       <div className="bg-deep-navy border border-dark-outline rounded-lg p-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-dark-on-surface-muted">
-          Kill Switch Paths &amp; Hard-Kill RBAC Revocation
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-dark-on-surface-muted">
+            Kill Switch Paths &amp; Hard-Kill RBAC Revocation
+          </h2>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await testKillPaths();
+                setKillTest(res);
+                await load();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Failed to test kill paths");
+              }
+            }}
+            className="px-3 py-1.5 rounded bg-amber text-ink text-xs font-semibold"
+          >
+            Test kill paths
+          </button>
+        </div>
+        {killTest && (
+          <div className="text-xs font-mono text-moss-green">
+            Tested: button={killTest.paths.button} · stop_file={killTest.paths.stop_file} · cli={killTest.paths.cli}
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="bg-dark-surface-container-low border border-dark-outline-subtle rounded p-3 space-y-1">
             <div className="font-semibold">1. Dashboard Kill Button → POST /kill</div>

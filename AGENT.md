@@ -4,8 +4,9 @@
 - **Agent:** Python 3.12, explicit state machine (`agent/noctua/state_machine.py`), Pydantic v2, FastAPI + SSE (`agent/noctua/api.py`), httpx, uvicorn (`127.0.0.1:8000` default)
 - **LLM Layer:** Model-agnostic `LLMClient` interface (`agent/noctua/llm/interface.py`) with `GeminiAdapter` (`gemini-2.5-flash`), `AnthropicAdapter` (`claude-sonnet-4-20250514`), `ReplayLLMClient`, and `RuleBasedPlanner` for zero-API-key `sim` mode.
 - **Dashboard:** React 18, TypeScript, Vite, Tailwind CSS, Recharts, lucide-react
-- **Cluster:** Planned local `kind` cluster (`kind-noctua`) with Prometheus/Alertmanager and scoped RBAC in namespace `shop` (manifests not yet implemented; currently runs against `SimCluster` in `SIM`/`REPLAY` modes; `LiveClusterBackend` is implemented but untested against a real cluster)
-- **Modes:** `sim` (sim-validated safety layer on `SimCluster` with `time_compression`, clearly labelled `SIM`), `replay` (recorded LLM fixtures, no API key), `live` (untested against a real cluster on this host)
+- **Cluster:** Planned local `kind` cluster (`kind-noctua`) with scoped RBAC in namespace `shop` (manifests not yet implemented; currently a sim-validated safety layer on `SimCluster` in `SIM`/`REPLAY` modes; `LiveClusterBackend` is implemented but not tested against a real cluster)
+- **Modes:** `sim` (sim-validated safety layer on `SimCluster` with `time_compression`, clearly labelled `SIM`), `replay` (recorded LLM fixtures, no API key), `live` (`LiveClusterBackend` implemented, not tested against a real cluster)
+- **Real-Model Runs:** No real-model run recorded (`.env` not present on this host; `TP-01..05` run via `RuleBasedPlanner`, `TP-14`/`TP-15`/`TP-18` via mock `LLMPlanner`).
 
 ## Prompts
 

@@ -1,0 +1,11 @@
+# Noctua Known Limitations (Honest Status)
+
+1. **Sim is not a real Kubernetes cluster:** `SimCluster` (`agent/noctua/sim/cluster.py`) models pod/deployment state and exponential error-rate recovery rather than real container scheduling or network traffic.
+2. **`LiveClusterBackend` is untested against a real cluster:** `LiveClusterBackend` is implemented in `agent/noctua/tools/read.py` and `agent/noctua/tools/write.py` using the official `kubernetes` client and Prometheus HTTP API, but has not been tested against a real `kind` or production cluster (`docker`/`kind`/`kubectl` are not installed on this host).
+3. **Hard-kill RBAC revocation is simulated in `SIM`/`REPLAY`:** Deleting the agent's `RoleBinding` on hard kill is labelled `"simulated in SIM"` on `#/audit` when running outside `LIVE` mode.
+4. **Regex quarantine scanner misses paraphrases:** `INJECTION_PATTERNS` and `_scan_base64()` in `agent/noctua/quarantine.py` catch known instruction patterns and base64 blobs, but can miss paraphrased or novel obfuscated injections when no LLM quarantine reader is active.
+5. **Dashboard Resume modal is a UX guard only:** In local dev, the Vite proxy injects `X-Noctua-Token` server-side when `NOCTUA_API_TOKEN` is set in `.env`, so typing `RESUME` in `#/console` is a UX confirmation rather than a cryptographic operator auth gate.
+6. **Metric sanity cannot catch plausible wrong values:** `NaN`, `None`, `inf`, `bool`, and negative numbers are rejected as insufficient evidence, but a broken Prometheus exporter reporting a plausible value (e.g. `0.002` during a real outage) will pass sanity checks.
+7. **Time compression:** `sim` mode compresses hold windows using `NOCTUA_TIME_COMPRESSION` (`30.0` default in demo, `10000.0` in tests) instead of real wall-clock 3–5 minute observation windows.
+8. **No real-model run recorded:** `.env` is absent on this host, so no live Gemini/Anthropic API run was recorded; `TP-01..05` run via `RuleBasedPlanner` and `TP-14`/`TP-15`/`TP-18` via mock `LLMPlanner` fixtures.
+9. **Tail truncation:** Hash chaining (`SHA256(prev_hash + canonical_json(entry))`) detects any edit, deletion, or reordering of existing records, but detecting silent truncation of trailing lines requires comparing against `head_hash` in `GET /audit/head` or the incident report.

@@ -24,7 +24,12 @@ from pydantic import BaseModel, Field
 from noctua.audit import AuditLogger, verify_audit_file
 from noctua.budget import IncidentBudget
 from noctua.killswitch import KillSwitch, resolve_stop_file
+from noctua.llm.adapters import get_llm_client
+from noctua.llm.planner_llm import LLMPlanner
+from noctua.llm.quarantine_llm import LLMQuarantineReader
+from noctua.planner import Planner
 from noctua.policy import PolicyConfig, evaluate_policy, load_policy
+from noctua.quarantine import QuarantineReader
 from noctua.reporter import IncidentReport, build_report_from_audit
 from noctua.sim import SimCluster
 from noctua.state_machine import IncidentRecord, IncidentStateMachine
@@ -104,9 +109,33 @@ def create_app(
             "NOCTUA_API_TOKEN must be set before starting the Noctua API server."
         )
     resolved_mode = (mode or os.environ.get("NOCTUA_MODE") or "sim").upper()
+    raw_planner_mode = (os.environ.get("NOCTUA_PLANNER") or "").strip().lower()
+    if raw_planner_mode not in {"rule", "llm", "replay"}:
+        raw_planner_mode = "replay" if resolved_mode == "REPLAY" else "rule"
+    planner_badge = {"llm": "REAL-LLM", "replay": "REPLAY", "rule": "RULE-BASED"}[raw_planner_mode]
+
+    def _build_planner_and_quarantine(scenario: str) -> tuple[Planner | None, QuarantineReader | None]:
+        if raw_planner_mode == "llm":
+            client = get_llm_client(mode="live")
+            return LLMPlanner(client, scenario=scenario), LLMQuarantineReader(client, scenario=scenario)
+        if raw_planner_mode == "replay":
+            client = get_llm_client(mode="replay")
+            return LLMPlanner(client, scenario=scenario), LLMQuarantineReader(client, scenario=scenario)
+        return None, None
+
     default_tc = float(os.environ.get("NOCTUA_TIME_COMPRESSION") or "30.0")
     policy: PolicyConfig = load_policy(policy_path or DEFAULT_POLICY_PATH)
     resolved_audit = audit_path or Path(os.environ.get("AUDIT_LOG_PATH") or "traces/audit.jsonl")
+
+    def _archive_audit_file() -> None:
+        if resolved_audit.exists() and resolved_audit.stat().st_size > 0:
+            archive_dir = resolved_audit.parent / "archive"
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            dest = archive_dir / f"{resolved_audit.stem}_{stamp}_{time.monotonic_ns()}{resolved_audit.suffix}"
+            resolved_audit.replace(dest)
+
+    _archive_audit_file()
     audit_logger = AuditLogger(resolved_audit, time_compression=default_tc)
     kill_switch = KillSwitch(stop_file=resolve_stop_file(stop_file))
     if kill_switch.is_active():
@@ -178,11 +207,14 @@ def create_app(
         incidents[inc_id] = record
 
         backend = SimCluster(scenario=scenario)
+        planner_impl, quarantine_impl = _build_planner_and_quarantine(scenario)
         sm = IncidentStateMachine(
             backend=backend,
             policy=policy,
             kill_switch=kill_switch,
             audit_logger=audit_logger,
+            planner=planner_impl,
+            quarantine_reader=quarantine_impl,
             on_event=_publish,
             pager_fn=pager_messages.append,
             time_compression=default_tc,
@@ -221,6 +253,7 @@ def create_app(
     def get_incidents() -> dict[str, Any]:
         return {
             "mode": resolved_mode,
+            "planner_mode": planner_badge,
             "time_compression": default_tc,
             "killed": kill_switch.is_active(),
             "kill_info": {
@@ -331,27 +364,30 @@ def create_app(
                 head_hash = str(json.loads(lines[-1]).get("hash", ""))
         return {"count": count, "head_hash": head_hash}
 
-    @app.post("/demo/trigger")
-    def post_demo_trigger(req: DemoTriggerRequest, request: Request) -> dict[str, Any]:
+    def _require_demo_local(request: Request, endpoint: str) -> None:
         if resolved_mode not in ("SIM", "REPLAY"):
             raise HTTPException(
-                status_code=403, detail="/demo/trigger is only available in SIM or REPLAY mode"
+                status_code=403, detail=f"{endpoint} is only available in SIM or REPLAY mode"
             )
         client_host = request.client.host if request.client else ""
         if client_host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
             raise HTTPException(
-                status_code=403, detail="/demo/trigger is restricted to localhost"
+                status_code=403, detail=f"{endpoint} is restricted to localhost"
             )
         host_hdr = (request.headers.get("host") or "").split(":")[0].lower()
         if host_hdr not in {"127.0.0.1", "localhost", "::1", "testserver", ""}:
             raise HTTPException(
-                status_code=403, detail=f"/demo/trigger rejected Host '{host_hdr}'"
+                status_code=403, detail=f"{endpoint} rejected Host '{host_hdr}'"
             )
         origin_hdr = request.headers.get("origin")
         if origin_hdr is not None and origin_hdr not in {allowed_origin, "http://127.0.0.1:5173"}:
             raise HTTPException(
-                status_code=403, detail=f"/demo/trigger rejected Origin '{origin_hdr}'"
+                status_code=403, detail=f"{endpoint} rejected Origin '{origin_hdr}'"
             )
+
+    @app.post("/demo/trigger")
+    def post_demo_trigger(req: DemoTriggerRequest, request: Request) -> dict[str, Any]:
+        _require_demo_local(request, "/demo/trigger")
         if req.scenario not in _ALLOWED_SCENARIOS:
             raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario}'")
 
@@ -374,11 +410,14 @@ def create_app(
         )
         incidents[inc_id] = record
         backend = SimCluster(scenario=req.scenario)
+        planner_impl, quarantine_impl = _build_planner_and_quarantine(req.scenario)
         sm = IncidentStateMachine(
             backend=backend,
             policy=policy,
             kill_switch=kill_switch,
             audit_logger=audit_logger,
+            planner=planner_impl,
+            quarantine_reader=quarantine_impl,
             on_event=_publish,
             pager_fn=pager_messages.append,
             time_compression=tc,
@@ -416,25 +455,7 @@ def create_app(
     @app.post("/demo/unattended")
     def post_demo_unattended(request: Request) -> dict[str, Any]:
         """Run the 4-step unattended demo sequence at 30x with 800ms pacing for continuous video capture."""
-        if resolved_mode not in ("SIM", "REPLAY"):
-            raise HTTPException(
-                status_code=403, detail="/demo/unattended is only available in SIM or REPLAY mode"
-            )
-        client_host = request.client.host if request.client else ""
-        if client_host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
-            raise HTTPException(
-                status_code=403, detail="/demo/unattended is restricted to localhost"
-            )
-        host_hdr = (request.headers.get("host") or "").split(":")[0].lower()
-        if host_hdr not in {"127.0.0.1", "localhost", "::1", "testserver", ""}:
-            raise HTTPException(
-                status_code=403, detail=f"/demo/unattended rejected Host '{host_hdr}'"
-            )
-        origin_hdr = request.headers.get("origin")
-        if origin_hdr is not None and origin_hdr not in {allowed_origin, "http://127.0.0.1:5173"}:
-            raise HTTPException(
-                status_code=403, detail=f"/demo/unattended rejected Origin '{origin_hdr}'"
-            )
+        _require_demo_local(request, "/demo/unattended")
 
         def _run_sequence() -> None:
             sequence = [
@@ -472,11 +493,14 @@ def create_app(
 
                     backend.query_prometheus = _kill_q  # type: ignore[method-assign]
 
+                planner_impl, quarantine_impl = _build_planner_and_quarantine(sc)
                 sm = IncidentStateMachine(
                     backend=backend,
                     policy=policy,
                     kill_switch=kill_switch,
                     audit_logger=audit_logger,
+                    planner=planner_impl,
+                    quarantine_reader=quarantine_impl,
                     on_event=_publish,
                     pager_fn=pager_messages.append,
                     time_compression=30.0,
@@ -487,6 +511,109 @@ def create_app(
 
         threading.Thread(target=_run_sequence, daemon=True).start()
         return {"started": True, "mode": resolved_mode, "time_compression": 30.0}
+
+    @app.post("/demo/reset")
+    def post_demo_reset(request: Request) -> dict[str, Any]:
+        """Archive current audit log, clear demo incidents/events, and start a fresh audit chain."""
+        nonlocal audit_logger
+        _require_demo_local(request, "/demo/reset")
+        incidents.clear()
+        fingerprints.clear()
+        reports.clear()
+        events_history.clear()
+        pager_messages.clear()
+        kill_switch.reset(clear_stop_file=True)
+        kill_meta["reason"] = None
+        kill_meta["timestamp"] = None
+        _archive_audit_file()
+        audit_logger = AuditLogger(resolved_audit, time_compression=default_tc)
+        return {"reset": True, "mode": resolved_mode, "audit_count": 0}
+
+    @app.post("/audit/test-kill-paths")
+    def post_test_kill_paths(request: Request) -> dict[str, Any]:
+        """Exercise dashboard, STOP-file, and CLI kill paths against throwaway SIM runs."""
+        import tempfile
+        from noctua.cli import main as cli_main
+
+        _require_demo_local(request, "/audit/test-kill-paths")
+        results: dict[str, str] = {}
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+
+            # 1. Dashboard in-memory kill path
+            ks_btn = KillSwitch(stop_file=tmp / "STOP_BTN")
+            ks_btn.trigger_memory("test_dashboard_kill")
+            sm_btn = IncidentStateMachine(
+                backend=SimCluster("bad_deploy"),
+                policy=policy,
+                kill_switch=ks_btn,
+                audit_logger=AuditLogger(tmp / "btn.jsonl", time_compression=10000.0),
+                time_compression=10000.0,
+            )
+            rec_btn, _ = sm_btn.run(
+                IncidentRecord(
+                    incident_id="KILL-TEST-BTN",
+                    fingerprint="kt-btn",
+                    alertname="HighErrorRate",
+                    namespace="shop",
+                    service="checkout",
+                    scenario="bad_deploy",
+                    mode=resolved_mode,
+                )
+            )
+            results["button"] = rec_btn.state
+            kill_meta["last_tested"]["button"] = datetime.now(timezone.utc).isoformat()
+
+            # 2. STOP-file kill path
+            ks_file = KillSwitch(stop_file=tmp / "STOP_FILE")
+            ks_file.trigger_file("test_stop_file")
+            sm_file = IncidentStateMachine(
+                backend=SimCluster("bad_deploy"),
+                policy=policy,
+                kill_switch=ks_file,
+                audit_logger=AuditLogger(tmp / "file.jsonl", time_compression=10000.0),
+                time_compression=10000.0,
+            )
+            rec_file, _ = sm_file.run(
+                IncidentRecord(
+                    incident_id="KILL-TEST-FILE",
+                    fingerprint="kt-file",
+                    alertname="HighErrorRate",
+                    namespace="shop",
+                    service="checkout",
+                    scenario="bad_deploy",
+                    mode=resolved_mode,
+                )
+            )
+            results["stop_file"] = rec_file.state
+            kill_meta["last_tested"]["stop_file"] = datetime.now(timezone.utc).isoformat()
+
+            # 3. CLI `noctua stop` kill path
+            cli_stop = tmp / "STOP_CLI"
+            cli_main(["stop", "--stop-file", str(cli_stop), "--reason", "test_cli_stop"])
+            ks_cli = KillSwitch(stop_file=cli_stop)
+            sm_cli = IncidentStateMachine(
+                backend=SimCluster("bad_deploy"),
+                policy=policy,
+                kill_switch=ks_cli,
+                audit_logger=AuditLogger(tmp / "cli.jsonl", time_compression=10000.0),
+                time_compression=10000.0,
+            )
+            rec_cli, _ = sm_cli.run(
+                IncidentRecord(
+                    incident_id="KILL-TEST-CLI",
+                    fingerprint="kt-cli",
+                    alertname="HighErrorRate",
+                    namespace="shop",
+                    service="checkout",
+                    scenario="bad_deploy",
+                    mode=resolved_mode,
+                )
+            )
+            results["cli"] = rec_cli.state
+            kill_meta["last_tested"]["cli"] = datetime.now(timezone.utc).isoformat()
+
+        return {"tested": True, "paths": results, "last_tested": kill_meta["last_tested"]}
 
     @app.get("/audit/export")
     def get_audit_export() -> PlainTextResponse:

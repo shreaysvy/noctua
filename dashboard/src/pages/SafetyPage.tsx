@@ -45,16 +45,16 @@ export function SafetyPage() {
       <header className="border-b border-dark-outline pb-4">
         <h1 className="font-headline text-2xl font-semibold flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-moss-green" />
-          <span>Safety Envelope &amp; Live Policy Engine</span>
+          <span>Safety Envelope &amp; Policy Engine</span>
         </h1>
         <p className="text-sm text-dark-on-surface-muted mt-1">
-          Evaluates proposals against the real <span className="font-mono">evaluate_policy()</span> engine using a throwaway budget (no kill-switch or live-audit side effects).
+          Evaluates proposals against the real <span className="font-mono">evaluate_policy()</span> engine using a throwaway budget (no kill-switch or audit side effects).
         </p>
       </header>
 
       <div className="bg-deep-navy border border-dark-outline rounded-lg p-5 space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-dark-on-surface-muted">
-          Live Policy Tester
+          Interactive Policy Tester
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <label className="flex flex-col gap-1">

@@ -25,15 +25,14 @@ export function ArchitecturePage() {
       <figure className="bg-deep-navy border border-dark-outline rounded-lg p-4 space-y-4">
         {!imgMissing ? (
           <img
-            src="/architecture.png"
+            src="/architecture.svg"
             alt="Noctua System Architecture"
             onError={() => setImgMissing(true)}
             className="w-full rounded border border-dark-outline-subtle"
           />
         ) : (
           <div className="bg-dark-surface-container-low border border-dark-outline-subtle rounded p-6 text-center text-xs text-dark-on-surface-muted">
-            Place <span className="font-mono">docs/architecture.png</span> (or{" "}
-            <span className="font-mono">dashboard/public/architecture.png</span>) to display the diagram here.
+            Missing <span className="font-mono">dashboard/public/architecture.svg</span>.
           </div>
         )}
         <figcaption>
